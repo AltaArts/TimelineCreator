@@ -1,0 +1,3 @@
+From TimelineCreator root dir:
+
+pyinstaller --onefile --clean --distpath . --workpath build --icon ./Source/UserInterface/Icon_Timeline.ico --version-file ./Source/version.txt ./Source/TimelineCreator.py

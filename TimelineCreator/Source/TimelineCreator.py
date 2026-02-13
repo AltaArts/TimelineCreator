@@ -32,6 +32,7 @@
 
 
 import os
+import sys
 import copy
 from datetime import datetime, timedelta
 from typing import Optional, Tuple, Dict, Any
@@ -225,12 +226,20 @@ def parseDT(text: str) -> datetime:
     return datetime.strptime(text, FMT)
 
 
-#   Return the parent directory of this script (two levels up)
-def getScriptParentDir() -> str:
-    '''Return the parent directory of this script (two levels up)'''
+#   Returns the directory the app is running from
+def getAppBaseDir() -> str:
+    '''Returns the directory the app is running from.'''
 
-    log("Found Script Dir")
-    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    # Running as Compiled EXE
+    if getattr(sys, 'frozen', False):
+        base_dir = os.path.dirname(os.path.dirname(sys.executable))
+
+    # Running as Python Script
+    else:
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+    return base_dir
+
 
 
 #   Validate and parse a user-entered date string in multiple formats
@@ -285,7 +294,7 @@ def getUserInput() -> Tuple[Optional[str], Optional[datetime], Optional[str], Op
 
         path = filedialog.askopenfilename(
             title="Select Source Timeline File",
-            initialdir=getScriptParentDir(),
+            initialdir=getAppBaseDir(),
             filetypes=[("Timeline Files", "*.timeline"), ("All Files", "*.*")]
             )
         if path:
@@ -299,7 +308,7 @@ def getUserInput() -> Tuple[Optional[str], Optional[datetime], Optional[str], Op
 
         path = filedialog.asksaveasfilename(
             title="Select Destination Timeline File",
-            initialdir=getScriptParentDir(),
+            initialdir=getAppBaseDir(),
             defaultextension=".timeline",
             filetypes=[("Timeline Files", "*.timeline"), ("All Files", "*.*")]
             )
@@ -319,8 +328,10 @@ def getUserInput() -> Tuple[Optional[str], Optional[datetime], Optional[str], Op
         if not os.path.exists(src_path):
             return
 
+        #   Parse Destination Year String
         try:
             dst_anchor = parseUserDate(dst_date_text, "Destination Anchor Date")
+            dst_year = str(dst_anchor.year)
         except ValueError:
             return
 
@@ -328,14 +339,14 @@ def getUserInput() -> Tuple[Optional[str], Optional[datetime], Optional[str], Op
         base = os.path.basename(src_path)
         parts = base.split("_")
         if len(parts) >= 2 and parts[-1].split(".")[0].isdigit():
-            parts[-1] = str(dst_anchor.year) + ".timeline"
+            parts[-1] = dst_year + ".timeline"
             new_name = "_".join(parts)
 
         else:
             name, ext = os.path.splitext(base)
-            new_name = f"{name}_{dst_anchor.year}{ext}"
+            new_name = f"{name}_{dst_year}{ext}"
 
-        dst_path = os.path.join(getScriptParentDir(), new_name)
+        dst_path = os.path.join(getAppBaseDir(), dst_year, new_name)
         dst_entry.delete(0, tk.END)
         dst_entry.insert(0, dst_path)
 
@@ -460,4 +471,6 @@ def getUserInput() -> Tuple[Optional[str], Optional[datetime], Optional[str], Op
 # ------------------------------
 if __name__ == "__main__":
     log("Starting Script")
+    log(f"App Base Dir: {getAppBaseDir()}")
+
     main()
